@@ -1,1 +1,26 @@
-
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          z=$(git log --diff-filter=AM --name-only --pretty=format: -- '*.zip' | grep -m1 'zip$')
+          unzip -q "$z" -d src
+          mv "$(dirname "$(find src -name build.gradle | head -1)")" mod
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.2.1
+      - run: gradle build --no-daemon
+        working-directory: mod
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AstralPulse-jar
+          path: mod/build/libs/*.jar
